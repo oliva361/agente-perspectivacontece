@@ -1,0 +1,14 @@
+# Dados do utilizador — nunca versionar
+data/
+*.db
+*.db.tmp
+
+# Segredos
+.env
+
+# Dependencias e build
+node_modules/
+dist/
+
+# Electron
+*.log

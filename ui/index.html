@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self';" />
+  <title>Agente Perspectivacontece</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="cabecalho">
+    <div class="marca">
+      <div class="logo">PC</div>
+      <div>
+        <h1>Agente Perspectivacontece</h1>
+        <p class="subtitulo" id="subtitulo">Oportunidades em fontes oficiais de Portugal</p>
+      </div>
+    </div>
+
+    <div class="acoes">
+      <div class="estatisticas" id="estatisticas"></div>
+      <button id="btn-tema" class="btn btn-icone-grande" title="Alternar entre modo diurno e noturno"
+              aria-label="Alternar tema">🌙</button>
+      <button id="btn-backup-agora" class="btn btn-secundario"
+              title="Guarda uma cópia de segurança da base de dados">
+        Cópia de segurança
+      </button>
+      <button id="btn-exportar" class="btn btn-secundario" title="Exportar para CSV (Ctrl+E)">
+        Exportar CSV
+      </button>
+      <button id="btn-scan" class="btn btn-principal" title="Pesquisar agora (Ctrl+R)">
+        Pesquisar oportunidades
+      </button>
+    </div>
+  </header>
+
+  <nav class="abas">
+    <button class="aba activa" data-aba="oportunidades">Oportunidades</button>
+    <button class="aba" data-aba="empresas">Empresas para captar</button>
+    <button class="aba" data-aba="radar">Radar legal</button>
+    <button class="aba" data-aba="espiao">Concorrencia</button>
+    <button class="aba" data-aba="leitor">Leitor de documentos</button>
+    <button class="aba" data-aba="lab">Conteudos</button>
+    <button class="aba" data-aba="limpeza">Apagar</button>
+  </nav>
+
+  <section id="aba-limpeza" class="oculto">
+    <div class="aviso-apagar">
+      <strong>Apagar resultados.</strong>
+      Isto remove os resultados guardados. Não toca em nada que venha de fora —
+      o que apagares volta a ser encontrado na próxima pesquisa, o que não pode
+      voltar (contactos que escreveste à mão, conteúdos gerados, documentos
+      analisados) desaparece de vez.
+    </div>
+    <div id="lista-limpeza" class="lista"></div>
+  </section>
+
+  <section id="aba-oportunidades">
+    <div class="filtros">
+      <input type="search" id="pesquisa" placeholder="Procurar por titulo, entidade ou justificacao…" />
+      <select id="filtro-categoria">
+        <option value="">Todas as categorias</option>
+        <option value="contratacao">Contratacao publica</option>
+        <option value="legislacao">Legislacao</option>
+        <option value="apoio">Apoios e programas</option>
+        <option value="parceria">Parcerias</option>
+      </select>
+      <select id="filtro-origem">
+        <option value="">Todas as fontes</option>
+        <option value="dr-serie2">DR Serie II (concursos)</option>
+        <option value="dr-serie1">DR Serie I (legislacao)</option>
+        <option value="base">BASE.gov.pt</option>
+        <option value="portugal2030">Portugal 2030</option>
+      </select>
+      <select id="filtro-potencial">
+        <option value="">Todo o potencial</option>
+        <option value="alto">Alto</option>
+        <option value="medio">Medio</option>
+        <option value="baixo">Baixo</option>
+      </select>
+      <label class="score">
+        Score minimo: <strong id="valor-score">45</strong>
+        <input type="range" id="filtro-score" min="0" max="95" step="5" value="45" />
+      </label>
+    </div>
+
+    <div class="painel-topicos">
+      <details>
+        <summary>O que o agente aprendeu</summary>
+        <p class="dica">
+          Marca cada oportunidade como ganho ou perdido no fim do cartão. Com isso
+          o agente diz-te que categorias e que fontes dão resultado — e quais só
+          gastam tempo.
+        </p>
+        <div id="aprendizado"></div>
+      </details>
+    </div>
+
+    <main>
+      <div id="lista" class="lista"></div>
+      <aside id="painel-log" class="log oculto">
+        <header>
+          <span>Progresso</span>
+          <button id="btn-fechar-log" class="btn-icone" title="Fechar">&times;</button>
+        </header>
+        <pre id="log-texto"></pre>
+      </aside>
+    </main>
+  </section>
+
+  <section id="aba-empresas" class="oculto">
+    <div class="pesquisa-empresas">
+      <div class="modos">
+        <label class="modo">
+          <input type="radio" name="modo" value="setor" checked />
+          <span><strong>Encontrar empresas</strong>
+          <small>Lista empresas de um sector numa zona, para construir carteira</small></span>
+        </label>
+        <label class="modo">
+          <input type="radio" name="modo" value="municipio" />
+          <span><strong>Procurar num concelho</strong>
+          <small>Os 308 concelhos de Portugal continental</small></span>
+        </label>
+        <label class="modo">
+          <input type="radio" name="modo" value="nome" />
+          <span><strong>Procurar uma empresa</strong>
+          <small>Descobre os contactos de uma empresa pelo nome</small></span>
+        </label>
+      </div>
+
+      <div id="modo-setor" class="linha">
+        <select id="emp-setor">
+          <option value="geral">Geral — todos os setores (pesquisa de fundo)</option>
+          <option value="hotelaria">Hotelaria e turismos</option>
+          <option value="restauracao">Restauracao e alimentacao</option>
+          <option value="construcao">Construcao e obras</option>
+          <option value="industria">Industria e armazenagem</option>
+          <option value="saude">Saude e servicosclinicos</option>
+          <option value="comercio">Comercio e servicos</option>
+        </select>
+        <select id="emp-zona"></select>
+        <label class="score">Maximo:
+          <select id="emp-limite" class="curto">
+            <option>25</option><option selected>60</option><option>100</option><option>200</option>
+          </select>
+        </label>
+        <button id="btn-pesquisar-setor" class="btn btn-principal">Encontrar empresas</button>
+      </div>
+
+      <div id="modo-municipio" class="linha oculto">
+        <select id="emp-setor-mun">
+          <option value="geral">Geral — todos os setores (pesquisa de fundo)</option>
+          <option value="hotelaria">Hotelaria e turismos</option>
+          <option value="restauracao">Restauracao e alimentacao</option>
+          <option value="construcao">Construcao e obras</option>
+          <option value="industria">Industria e armazenagem</option>
+          <option value="comercio">Comercio e servicos</option>
+          <option value="saude">Saude e servicosclinicos</option>
+        </select>
+        <select id="emp-distrito"></select>
+        <input type="search" id="emp-busca-mun" placeholder="Escreve para filtrar os concelhos…" />
+        <select id="emp-municipio"></select>
+        <label class="score">Maximo:
+          <select id="emp-limite-mun" class="curto">
+            <option>25</option><option selected>60</option><option>100</option><option>200</option>
+          </select>
+        </label>
+        <span id="contagem-concelhos" class="contagem-concelhos"></span>
+        <button id="btn-pesquisar-municipio" class="btn btn-principal">Encontrar no concelho</button>
+      </div>
+
+      <div id="modo-nome" class="linha oculto">
+        <input type="search" id="emp-nome" placeholder="Nome da empresa, ex.: Hotel Bairro Alto Lisboa" />
+        <button id="btn-pesquisar-nome" class="btn btn-principal">Procurar contactos</button>
+      </div>
+
+      <p id="aviso-gazeteiro" class="aviso-gazeteiro oculto"></p>
+
+      <details class="adicionar-empresa">
+        <summary>Adicionar uma empresa à mão</summary>
+        <p class="dica">
+          Para empresas que o OpenStreetMap não conhece — o que é quase todas em
+          Vila Franca de Xira e nos concelhos de suburbanização. Qualquer empresa
+          entra na carteira e no Excel, sem depender de nenhuma fonte.
+        </p>
+        <div class="formulario-empresa">
+          <input type="text" id="emp-man-nome" placeholder="Nome da empresa *" />
+          <input type="text" id="emp-man-setor" placeholder="Setor (ex.: hotelaria, construção)" />
+          <input type="text" id="emp-man-localidade" placeholder="Localidade" />
+          <input type="text" id="emp-man-telefone" placeholder="Telefone" />
+          <input type="email" id="emp-man-email" placeholder="Email" />
+          <input type="text" id="emp-man-website" placeholder="Website (https://…)" />
+          <input type="text" id="emp-man-morada" placeholder="Morada" />
+          <button id="btn-adicionar-empresa" class="btn btn-principal">Adicionar à carteira</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="barra-carteira">
+      <div class="estatisticas" id="stats-empresas"></div>
+      <select id="emp-origem" title="Mostrar só as empresas de uma pesquisa">
+        <option value="">Carteira toda</option>
+      </select>
+      <input type="search" id="emp-filtro" placeholder="Filtrar na carteira…" />
+      <label class="check"><input type="checkbox" id="sel-todas" /> Marcar as visíveis</label>
+      <button id="btn-exportar-xlsx" class="btn btn-secundario"
+              title="Exporta as empresas marcadas. Sem marcas, exporta tudo.">
+        Exportar para Excel (<span id="sel-contagem">0</span> marcadas)
+      </button>
+      <button id="btn-exportar-tudo" class="btn btn-secundario"
+              title="Exporta a carteira inteira, marcadas ou não">
+        Tudo
+      </button>
+    </div>
+
+    <div class="painel-topicos">
+      <details>
+        <summary>Lista de trabalho — quem contactar hoje (<span id="trabalho-contagem">0</span> por ligar)</summary>
+        <p class="dica">
+          A carteira cresce; isto é o que fica para hoje. Escolhe o sector e o
+          sítio, e o agente dá-te as empresas ainda não contactadas, com
+          telefone primeiro. Depois vais marcando o que aconteceu.
+        </p>
+        <div class="linha">
+          <select id="trab-setor"><option value="">Todos os sectores</option></select>
+          <input type="search" id="trab-local" placeholder="Localidade (ex.: Vila Franca de Xira)" />
+          <label class="check"><input type="checkbox" id="trab-so-telefone" checked /> Só com telefone</label>
+          <label class="check">
+            Máximo:
+            <select id="trab-limite" class="curto">
+              <option>10</option><option selected>25</option><option>50</option>
+            </select>
+          </label>
+          <button id="btn-trab-montar" class="btn btn-principal">Montar lista</button>
+          <button id="btn-trab-enriquecer" class="btn btn-secundario"
+                  title="Lê o site das empresas que têm site e não têm email">
+            Completar emails dos sites
+          </button>
+        </div>
+        <div id="stats-trabalho" class="estatisticas"></div>
+        <div id="lista-trabalho" class="lista-trabalho"></div>
+      </details>
+    </div>
+
+    <div class="painel-topicos">
+      <details>
+        <summary>Temas de pesquisa desta aba (<span id="temas-empresas-contagem">0</span> a usar)</summary>
+        <p class="dica">
+          Os mesmos temas que o radar segue. Cada termo é procurado também no
+          <b>nome</b> das empresas — por isso um tema com "ergonomia" só devolve
+          empresas de um concelho cujo nome fale de ergonomia.
+        </p>
+        <div id="temas-empresas" class="lista-temas"></div>
+      </details>
+    </div>
+
+    <div class="barra-ferramentas">
+      <label class="check"><input type="checkbox" id="emp-usar-associacoes" checked /> Incluir confederações</label>
+      <select id="emp-confederacao"></select>
+      <button id="btn-associacoes" class="btn btn-principal">Trazer associados da confederação</button>
+      <span class="dica" id="aviso-associacoes"></span>
+    </div>
+
+    <main>
+      <div id="lista-empresas" class="lista"></div>
+      <aside id="painel-log-empresas" class="log oculto">
+        <header>
+          <span>Pesquisa</span>
+          <button id="btn-fechar-log-empresas" class="btn-icone" title="Fechar">&times;</button>
+        </header>
+        <pre id="log-empresas"></pre>
+      </aside>
+    </main>
+  </section>
+
+  <section id="aba-radar" class="oculto">
+    <div class="barra-ferramentas">
+      <div class="estatisticas" id="stats-radar"></div>
+      <select id="radar-topico">
+        <option value="">Todos os topicos</option>
+      </select>
+      <label class="check">
+        <input type="checkbox" id="radar-so-afeta" /> So o que afecta a minha area
+      </label>
+      <button id="btn-radar" class="btn btn-principal">Verificar Diario da Republica</button>
+    </div>
+
+    <div class="painel-topicos">
+      <details>
+        <summary>Que temas quer que eu vigie? (<span id="topicos-contagem">…</span> activos)</summary>
+        <p class="dica">
+          Por omissão o radar segue os temas de segurança no trabalho. Acrescenta
+          os teus com termos separados por vírgula — a partir de amanhã já entra
+          no que é procurado. Desliga um tema para o deixar de acompanhar.
+        </p>
+        <div id="topicos-config"></div>
+        <div class="novo-topico">
+          <input type="text" id="topico-nome" placeholder="Nome do tema (ex.: Mobilidade)" />
+          <input type="text" id="topico-termos" placeholder="Termos a procurar, separados por vírgula" />
+          <span class="abas-novo" id="topicos-abas">
+            usar também em:
+            <label class="mini-check"><input type="checkbox" value="empresas" />Empresas</label>
+            <label class="mini-check"><input type="checkbox" value="espiao" />Concorrentes</label>
+            <label class="mini-check"><input type="checkbox" value="leitor" />Leitor</label>
+            <label class="mini-check"><input type="checkbox" value="lab" />Conteúdos</label>
+          </span>
+          <button id="btn-guardar-topico" class="btn btn-principal">Seguir este tema</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="painel-topicos">
+      <details>
+        <summary>Legislação em vigor por tema (<span id="legislacao-contagem">…</span>)</summary>
+        <p class="dica">
+          Só são referências — confirma o texto no Diário da República.
+        </p>
+        <div class="legislacao-barra">
+          <input type="text" id="legislacao-topico" list="legislacao-topicos-lista"
+                 placeholder="Tema" />
+          <datalist id="legislacao-topicos-lista"></datalist>
+          <input type="text" id="legislacao-referencia" placeholder="Referência (ex.: DL 50/2005)" />
+          <input type="text" id="legislacao-designacao" placeholder="O que regula (opcional)" />
+          <input type="url" id="legislacao-url" placeholder="Link no DR (opcional)" />
+          <button id="btn-guardar-legislacao" class="btn btn-principal">Juntar</button>
+        </div>
+        <div id="lista-legislacao" class="lista-legislacao"></div>
+      </details>
+    </div>
+    <main>
+      <div id="lista-radar" class="lista"></div>
+      <aside id="painel-log-radar" class="log oculto">
+        <header><span>Radar</span>
+          <button id="btn-fechar-log-radar" class="btn-icone" title="Fechar">&times;</button></header>
+        <pre id="log-radar"></pre>
+      </aside>
+    </main>
+  </section>
+
+  <section id="aba-espiao" class="oculto">
+    <div class="barra-ferramentas">
+      <input type="search" id="espiao-site" placeholder="Site do concorrente, ex.: seguranca-abc.pt" />
+      <input type="search" id="espiao-nome" placeholder="Nome (opcional)" />
+      <button id="btn-espiao" class="btn btn-principal">Analisar site</button>
+      <button id="btn-relatorio" class="btn btn-secundario">Relatorio comparativo</button>
+    </div>
+
+    <div class="pesquisa-empresas">
+      <p class="dica">
+        Ou procura concorrentes por zona — os 308 concelhos de Portugal, continente,
+        Açores e Madeira. Escolhe o sector e o agente encontra quem pode competir contigo.
+      </p>
+      <div class="linha">
+        <select id="espiao-setor">
+          <option value="hotelaria">Hotelaria e turismos</option>
+          <option value="restauracao">Restauracao e alimentacao</option>
+          <option value="construcao">Construcao e obras</option>
+          <option value="industria">Industria e armazenagem</option>
+          <option value="comercio">Comercio e servicos</option>
+          <option value="saude">Saude e servicosclinicos</option>
+        </select>
+        <select id="espiao-distrito"></select>
+        <input type="search" id="espiao-busca-mun" placeholder="Escreve o concelho…" />
+        <select id="espiao-municipio"></select>
+        <button id="btn-espiao-zona" class="btn btn-principal">Procurar concorrentes aqui</button>
+      </div>
+    </div>
+
+    <div class="painel-topicos" id="temas-espiao"></div>
+
+    <main>
+      <div id="lista-espiao" class="lista"></div>
+      <aside id="painel-log-espiao" class="log oculto">
+        <header><span>Espiao</span>
+          <button id="btn-fechar-log-espiao" class="btn-icone" title="Fechar">&times;</button></header>
+        <pre id="log-espiao"></pre>
+      </aside>
+    </main>
+  </section>
+
+  <section id="aba-leitor" class="oculto">
+    <div class="barra-ferramentas">
+      <button id="btn-leitor" class="btn btn-principal">Abrir documento (PDF)</button>
+      <label class="check" title="Por omissao o leitor e gratuito: le o texto no teu computador, sem gastar tokens.">
+        <input type="checkbox" id="leitor-com-ia" />
+        Usar IA (gasta tokens)
+      </label>
+      <span class="dica" id="leitor-modo">Modo gratuito — nada sai deste computador.</span>
+      <select id="leitor-filtro">
+        <option value="">Todos os documentos</option>
+      </select>
+    </div>
+
+    <div class="painel-topicos" id="temas-leitor"></div>
+
+    <main>
+      <div id="lista-leitor" class="lista"></div>
+      <aside id="painel-log-leitor" class="log oculto">
+        <header><span>Leitor</span>
+          <button id="btn-fechar-log-leitor" class="btn-icone" title="Fechar">&times;</button></header>
+        <pre id="log-leitor"></pre>
+      </aside>
+    </main>
+  </section>
+
+  <section id="aba-lab" class="oculto">
+    <div class="laboratorio-topo">
+      <textarea id="lab-fonte" rows="6"
+        placeholder="Cole aqui a fonte: um diploma, um aviso tecnico da ANSR, uma resposta a um cliente, ou o texto de uma mudanca em legislacao do Radar…"></textarea>
+      <input type="text" id="lab-tema" placeholder="Tema (ex.: revisao anual de medidas de autoproteccao)" />
+      <div class="formatos" id="lab-formatos"></div>
+      <div class="linha">
+        <button id="btn-lab" class="btn btn-principal">Gerar conteudos</button>
+        <button id="btn-lab-sugerir" class="btn btn-secundario">Sugerir proximos temas</button>
+        <span class="dica" id="lab-orcamento"></span>
+      </div>
+      <p id="lab-aviso-quota" class="aviso-quota oculto"></p>
+      <div class="painel-topicos" id="temas-lab"></div>
+    </div>
+    <main>
+      <div id="lista-lab" class="lista"></div>
+      <aside id="painel-log-lab" class="log oculto">
+        <header><span>Laboratorio</span>
+          <button id="btn-fechar-log-lab" class="btn-icone" title="Fechar">&times;</button></header>
+        <pre id="log-lab"></pre>
+      </aside>
+    </main>
+  </section>
+
+  <footer id="rodape" class="rodape"></footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
