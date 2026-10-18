@@ -1,6 +1,9 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const http = require('../core/http');
+const config = require('../core/config');
 const gazeteiro = require('../core/gazeteiro');
 
 /**
@@ -24,7 +27,10 @@ const INSTANCIAS_OVERPASS = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
-  'https://overpass.osm.ch/api/interpreter',
+  // overpass.osm.ch foi Tirado de proposito: e um extract so da Suiça. Nao
+  // esta em baixo e nao se queixa — responde "0 empresas" a uma pergunta sobre
+  // Portugal, e o utilizador via um concelho sem concorrentes que existe.
+  // Melhor uma pesquisa que falhe a dizer que falhou do que uma que minta.
 ];
 
 /**
@@ -641,7 +647,50 @@ function construirConsultas(definicao, opcoes) {
  * Nao aumenta a carga de ninguem: o Overpass obriga a um pedido por segundo
  * no total, nao por servidor.
  */
-let replicaPreferida = 0;
+/**
+ * A replica que respondeu da ultima vez e a que se comeca a seguinte.
+ *
+ * A principal (overpass-api.de) e a mais conhecida e a mais sobrecarregada:
+ * quando esta em baixo, cada pesquisa comeca por esperar o timeout so para
+ * passar a seguinte. Guardar a que respondeu poupa esse tempo em todas as
+ * pesquisas seguintes, mesmo depois de fechar a aplicacao.
+ */
+let replicaPreferida = lerReplicaPreferida();
+
+function ficheiroPreferencia() {
+  try {
+    return path.join(config.dataDir, 'overpass-replica.json');
+  } catch (error) {
+    return null;
+  }
+}
+
+function lerReplicaPreferida() {
+  try {
+    const ficheiro = ficheiroPreferencia();
+    if (!ficheiro || !fs.existsSync(ficheiro)) return 0;
+    const guardada = JSON.parse(fs.readFileSync(ficheiro, 'utf8'));
+    const i = INSTANCIAS_OVERPASS.indexOf(guardada.instancia);
+    return i >= 0 ? i : 0;
+  } catch (error) {
+    // Preferencia illegivel nao e razao para falhar uma pesquisa.
+    return 0;
+  }
+}
+
+function guardarReplicaPreferida(instancia) {
+  try {
+    const ficheiro = ficheiroPreferencia();
+    if (!ficheiro) return;
+    fs.mkdirSync(path.dirname(ficheiro), { recursive: true });
+    fs.writeFileSync(ficheiro, JSON.stringify({
+      instancia,
+      quando: new Date().toISOString(),
+    }));
+  } catch (error) {
+    // Disco cheio ou pasta sem permissao: a pesquisa continua na mesma.
+  }
+}
 
 async function pedirElementos(consulta, { limite = Infinity } = {}) {
   const corpo = `data=${encodeURIComponent(consulta)}`;
@@ -658,14 +707,26 @@ async function pedirElementos(consulta, { limite = Infinity } = {}) {
   for (const instancia of ordem) {
     // O orcamento da pesquisa manda nesta espera: e melhor parar do que
     // ficar a reter uma replica publica por mais um minuto.
-    if (Date.now() >= limite) return { elementos: null, problemas, acabou: true };
+    const restante = limite - Date.now();
+    if (restante <= 0) return { elementos: null, problemas, acabou: true };
+
+    // Uma replica morta nao pode gastar o orcamento inteiro: se espera o
+    // timeout completo na primeira, nunca mais ha tempo para tentar a
+    // seguinte, e a pesquisa acaba em zero empresas. Fica no maximo com
+    // metade do que resta.
+    const espera = Math.max(8000, Math.min(TIMEOUT_REPLICA_MS, Math.floor(restante / 2)));
+
     try {
       // eslint-disable-next-line no-await-in-loop
       await esperarEducadamente();
       // eslint-disable-next-line no-await-in-loop
       const resposta = await http.fetchText(instancia, {
         method: 'POST',
-        timeoutMs: TIMEOUT_REPLICA_MS,
+        timeoutMs: espera,
+        // Sem repeticoes: uma replica lenta e uma replica morta sao o mesmo
+        // problema, e o ciclo das instancias ja tenta as outras. Retentar aqui
+        // custava 3x o timeout (uns 105 s) antes de passar a seguinte.
+        retries: 0,
         accept: 'application/json',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: corpo,
@@ -689,6 +750,7 @@ async function pedirElementos(consulta, { limite = Infinity } = {}) {
       }
 
       replicaPreferida = INSTANCIAS_OVERPASS.indexOf(instancia);
+      guardarReplicaPreferida(instancia);
       return { elementos, problemas, acabou: false };
     } catch (error) {
       // Uma replica sobrecarregada devolve HTML em vez de JSON. Nao e erro
@@ -786,7 +848,9 @@ async function porCaixa(definicao, { caixa, centro = null, relacao = null, limit
   if (celulasFalhadas === pedidos.length && !porOrcamento) {
     const detalhe = problemas.slice(0, 3).join(' | ');
     throw new Error(
-      `O OpenStreetMap não respondeu a nenhuma das ${pedidos.length} tentativas`
+      `O OpenStreetMap não respondeu a nenhuma das ${pedidos.length} `
+      + `${pedidos.length === 1 ? 'área pesquisada' : 'áreas pesquisadas'} `
+      + `(${problemas.length} espelhos tentados)`
       + `${detalhe ? ` — ${detalhe}` : ''}. É um serviço público e satura; tenta daqui a pouco.`,
     );
   }

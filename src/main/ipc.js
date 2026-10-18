@@ -471,11 +471,20 @@ function registarModulos() {
   ipcMain.handle('espiao:procurar-zona', async (_e, { setor, municipio, limite = 25 } = {}) => {
     try {
       if (!municipio) return { erro: 'Escolhe um concelho.' };
-      const encontrados = await empresas.porMunicipio(setor, municipio, {
+      const r = await empresas.porMunicipio(setor, municipio, {
         limite: Math.min(Number(limite) || 25, 100),
       });
+      // porMunicipio devolve { contactos, via, aviso, ... } — a lista e o
+      // campo contactos. Aqui tratava-se o objecto como se fosse a lista e a
+      // procura falhava com "encontrados.filter is not a function".
+      const encontrados = Array.isArray(r) ? r : (r.contactos || []);
       return {
         ok: true,
+        // O aviso diz que a area nao foi vista toda. A interface mostra-o
+        // em vez de dizer "aquele concelho nao tem concorrentes".
+        aviso: r.aviso || null,
+        parcial: Boolean(r.parcial),
+        via: r.via || null,
         encontrados: encontrados.length,
         comSite: encontrados.filter((c) => c.website).length,
         itens: encontrados.map((c) => ({
