@@ -503,6 +503,11 @@ function ligarEventosEmpresas() {
   $('#emp-origem').addEventListener('change', carregarEmpresas);
   $('#btn-trab-montar').addEventListener('click', montarTrabalho);
   $('#btn-trab-enriquecer').addEventListener('click', enriquecerEmails);
+  $('#btn-recolher-empresas').addEventListener('click', () => {
+    const sec = $('#aba-empresas');
+    sec.querySelectorAll('details').forEach((d) => { d.open = false; });
+    $('#lista-empresas').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('#btn-backup-agora').addEventListener('click', () => guardarCopiaAgora());
   $('#btn-exportar-xlsx').addEventListener('click', () => exportarCarteira(true));
   $('#btn-exportar-tudo').addEventListener('click', () => exportarCarteira(false));
@@ -616,6 +621,8 @@ async function prepararEmpresas() {
   await desenharTemas('empresas');
   await preencherSectoresTrabalho();
   await atualizarStatsTrabalho();
+  // A carteira e o que interessa; o resto comeca fechado.
+  $('#aba-empresas').querySelectorAll('details').forEach((d) => { d.open = false; });
   await carregarEmpresas();
   await atualizarStatsEmpresas();
   await atualizarSelecao();

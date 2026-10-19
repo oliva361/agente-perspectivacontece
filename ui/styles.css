@@ -298,6 +298,7 @@ body {
 main { flex: 1; display: flex; overflow: hidden; }
 
 .lista { flex: 1; overflow-y: auto; padding: 14px 18px; }
+.lista-grande { max-width: none; }
 
 .vazio {
   display: grid; place-items: center;
@@ -823,3 +824,38 @@ main { flex: 1; display: flex; overflow: hidden; }
 .aprendizado-item .nome { flex: 1; }
 .aprendizado-item .ganhos { color: var(--principal); }
 .aprendizado-item .perdidos { color: var(--texto-suave); }
+
+/* ---------------- recolher blocos na aba Empresas ---------------- */
+
+.barra-recolher {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--borda);
+  background: var(--superficie);
+  flex-shrink: 0;
+}
+.barra-recolher .dica { font-size: 12px; }
+
+.principal-empresas {
+  /* A carteira fica em cima da dobra: mais altura para ler. */
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.lista-grande {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+.lista-grande .empresa {
+  padding: 16px 20px;
+  margin-bottom: 14px;
+}
+.lista-grande .empresa h3 { font-size: 17px; }
+.lista-grande .contacto-linha { padding: 4px 0; font-size: 14px; }
