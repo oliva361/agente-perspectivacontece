@@ -26,6 +26,13 @@
     "directories": {
       "output": "dist"
     },
+    "files": [
+      "src/**/*",
+      "ui/**/*",
+      "assets/**/*",
+      "data/gazeteiro/**/*",
+      "package.json"
+    ],
     "linux": {
       "target": [
         "AppImage"
@@ -37,7 +44,8 @@
       "target": [
         "nsis"
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/icon.png",
+      "signAndEditExecutable": false
     },
     "mac": {
       "target": [

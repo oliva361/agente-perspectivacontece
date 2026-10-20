@@ -2,6 +2,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const config = require('./config');
 
 /**
  * Gazeteiro dos concelhos de Portugal continental.
@@ -15,7 +16,17 @@ const path = require('node:path');
  * para o elemento original.
  */
 
-const FICHEIRO = path.resolve(__dirname, '..', '..', 'data', 'gazeteiro', 'municipios.json');
+/**
+ * O gazeteiro pode estar na pasta de dados (versao do utilizador) ou dentro
+ * da app empacotada (versao que viaja na pen). A pasta de dados ganha, para
+ * que o utilizador possa actualizar o gazeteiro sem refazer a app.
+ */
+const CANDIDATOS = [
+  path.join(config.dataDir, 'gazeteiro', 'municipios.json'),
+  path.resolve(__dirname, '..', '..', 'data', 'gazeteiro', 'municipios.json'),
+];
+
+const FICHEIRO = CANDIDATOS.find((ficheiro) => fs.existsSync(ficheiro)) || CANDIDATOS[0];
 
 let cache = null;
 
