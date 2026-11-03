@@ -508,6 +508,17 @@ function ligarEventosEmpresas() {
     sec.querySelectorAll('details').forEach((d) => { d.open = false; });
     $('#lista-empresas').scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+  $('#btn-minimizar-blocos').addEventListener('click', () => {
+    const blocos = $('#blocos-empresas');
+    if (!blocos) return;
+    const minimizado = blocos.classList.toggle('oculto');
+    if (minimizado) {
+      $('#aba-empresas').querySelectorAll('details').forEach((d) => { d.open = false; });
+    }
+    const botao = $('#btn-minimizar-blocos');
+    if (botao) botao.textContent = minimizado ? 'Mostrar blocos' : 'Minimizar blocos';
+    if (!minimizado) $('#lista-empresas').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('#btn-backup-agora').addEventListener('click', () => guardarCopiaAgora());
   $('#btn-exportar-xlsx').addEventListener('click', () => exportarCarteira(true));
   $('#btn-exportar-tudo').addEventListener('click', () => exportarCarteira(false));

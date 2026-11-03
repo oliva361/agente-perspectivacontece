@@ -825,6 +825,10 @@ main { flex: 1; display: flex; overflow: hidden; }
 .aprendizado-item .ganhos { color: var(--principal); }
 .aprendizado-item .perdidos { color: var(--texto-suave); }
 
+/* ---------------- blocos minimizaveis na aba Empresas ---------------- */
+
+.blocos-empresas { flex-shrink: 0; }
+
 /* ---------------- recolher blocos na aba Empresas ---------------- */
 
 .barra-recolher {
