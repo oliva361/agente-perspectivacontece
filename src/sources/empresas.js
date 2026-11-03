@@ -40,7 +40,7 @@ const INSTANCIAS_OVERPASS = [
  * 90 nao dava mais resultados, dava so mais demora. Aos 35, uma replica
  * congestionada passa-se a seguinte e o utilizador nao fica a olhar.
  */
-const TIMEOUT_REPLICA_MS = 35000;
+const TIMEOUT_REPLICA_MS = 20000;
 
 /**
  * Tempo total de uma pesquisa por zona.
@@ -851,7 +851,8 @@ async function porCaixa(definicao, { caixa, centro = null, relacao = null, limit
       `O OpenStreetMap não respondeu a nenhuma das ${pedidos.length} `
       + `${pedidos.length === 1 ? 'área pesquisada' : 'áreas pesquisadas'} `
       + `(${problemas.length} espelhos tentados)`
-      + `${detalhe ? ` — ${detalhe}` : ''}. É um serviço público e satura; tenta daqui a pouco.`,
+      + `${detalhe ? ` — ${detalhe}` : ''}. É um serviço público e satura; tenta daqui a pouco. `
+      + 'Entretanto, podes analisar o site directamente: escreve o URL na aba Concorrência.',
     );
   }
 
