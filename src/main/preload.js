@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('agente', {
     ipcRenderer.invoke('oportunidades:resultado', { id, resultado, nota }),
   resumoResultados: () => ipcRenderer.invoke('oportunidades:resumo-resultados'),
   abrir: (url) => ipcRenderer.invoke('oportunidades:abrir', url),
+  enviarTelegram: (texto) => ipcRenderer.invoke('telegram:enviar', texto),
   exportar: (filtros) => ipcRenderer.invoke('exportar:csv', filtros),
 
   aoProgredir: (callback) =>

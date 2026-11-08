@@ -618,6 +618,29 @@ function registarModulos() {
   ipcMain.handle('lab:formatos', async () => FORMATOS);
   ipcMain.handle('lab:sugerir', async () => laboratorio.sugerirProximosTemas());
   ipcMain.handle('lab:orcamento', async () => ia.orcamentoModelo());
+
+  ipcMain.handle('telegram:enviar', async (_e, texto) => {
+    const token = process.env.TELEGRAM_BOT_TOKEN;
+    const chat = process.env.TELEGRAM_CHAT_ID;
+    if (!token || !chat) return { erro: 'Credenciais Telegram não configuradas.' };
+    const https = require('node:https');
+    return new Promise((resolve) => {
+      const data = JSON.stringify({ chat_id: chat, text: String(texto || ''), parse_mode: 'HTML' });
+      const req = https.request({
+        hostname: 'api.telegram.org',
+        path: `/bot${token}/sendMessage`,
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(data) },
+      }, (res) => {
+        let body = '';
+        res.on('data', (d) => (body += d));
+        res.on('end', () => resolve(JSON.parse(body)));
+      });
+      req.on('error', (e) => resolve({ erro: e.message }));
+      req.write(data);
+      req.end();
+    });
+  });
 }
 
 module.exports = { registarIpc, definirJanela, registarModulos };

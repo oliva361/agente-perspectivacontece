@@ -56,6 +56,9 @@
   </section>
 
   <section id="aba-oportunidades">
+    <div class="barra-ferramentas">
+      <button id="btn-telegram-opp" class="btn">Enviar para Telegram</button>
+    </div>
     <div class="filtros">
       <input type="search" id="pesquisa" placeholder="Procurar por titulo, entidade ou justificacao…" />
       <select id="filtro-categoria">
@@ -343,6 +346,9 @@
         <div id="lista-legislacao" class="lista-legislacao"></div>
       </details>
     </div>
+    <div class="barra-ferramentas">
+      <button id="btn-telegram-radar" class="btn">Enviar para Telegram</button>
+    </div>
     <main>
       <div id="lista-radar" class="lista"></div>
       <aside id="painel-log-radar" class="log oculto">
@@ -446,5 +452,17 @@
   <footer id="rodape" class="rodape"></footer>
 
   <script src="app.js"></script>
+<script>
+  document.getElementById('btn-telegram-opp')?.addEventListener('click', async () => {
+    const itens = [...document.querySelectorAll('#lista-oportunidades .item')].map(e=>e.textContent).slice(0,5).join('\n');
+    await window.agente.enviarTelegram(itens || 'Oportunidades');
+    alert('Enviado para Telegram');
+  });
+  document.getElementById('btn-telegram-radar')?.addEventListener('click', async () => {
+    const itens = [...document.querySelectorAll('#lista-radar .item')].map(e=>e.textContent).slice(0,5).join('\n');
+    await window.agente.enviarTelegram(itens || 'Radar legal');
+    alert('Enviado para Telegram');
+  });
+</script>
 </body>
 </html>
